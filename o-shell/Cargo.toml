@@ -1,0 +1,16 @@
+[package]
+name = "o-shell"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+filetime = "0.2"
+chrono = "0.4"
+hostname = "0.4.0"
+rustyline = "10.0.0"
+rustyline-derive = "0.7.0"
+colored = "2.1.0"
+term_size = "0.3.2"
+nix = "0.26.2"
+libc = "0.2.159"
+signal-hook = "0.3"

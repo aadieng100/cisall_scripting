@@ -1,0 +1,101 @@
+#V2
+fg 1
+bg 1
+jobs
+clear
+[200~ls -lRr / 2>1 >/dev/null &
+[200~ls -lrR / 2>1 >/dev/null &
+[200~ls -lrR / 2>1 >/dev/null 
+[200~ls -lrR / 2>1 >/dev/null
+[200~ls -lrR
+[200~ls -
+[200~ls 
+echo
+ls
+[200~ls -lrR
+[200~ls -l
+ls -l
+ls -lrR
+ls -lRr / 2>1 >/dev/null &
+jobs
+ls -lRr / 2>1 >/dev/null &
+jobs -l
+jobs -p
+sleep 10 &
+jobs -p
+sleep 10 &
+python &
+jobs -p
+python &
+jobs 
+kill %1
+python &
+jobs 
+python &
+jobs 
+jobs -s
+ls -lRr / 2>1 >/dev/null &
+jobs -l
+ls -lRr / 2>1 >/dev/null &
+jobs -p
+ls -lRr / 2>1 >/dev/null &
+sleep 10 &
+python &
+jobs -r
+jobs 
+sleep 100 &
+jobs -r
+jobs -s
+kill %7
+jobs 
+kill %6
+clear
+ls -lRr / 2>1 >/dev/null &
+sleep 100 &
+fg
+bg 9
+jobs 
+sleep 100 &
+ls -lRr / 2>1 >/dev/null &
+jobs
+sleep 100 &
+fg 
+sleep 100 &
+fg 
+sleep 100 &
+fg 
+sleep 100 &
+fg 
+sleep 100 &
+fg 
+sleep 100 &
+fg 
+sleep 100 &
+fg 
+ls -lRr / 2>1 >/dev/null &
+jobs -l
+jobs -p
+sleep 100 &
+python &
+jobs -r
+jobs -s
+sleep 1000 &
+jobs -p
+jobs -l
+kill 34064
+sleep 100 &
+kill 1
+ls -lRr / 2>1 >/dev/null &
+sleep 100 &
+fg
+bg
+jobs 
+ls -lRr / 2>1 >/dev/null &
+jobs -p
+kill 10409
+sleep 100 &
+fg
+jobs -p
+kill 10469
+jobs -p
+jobs 
