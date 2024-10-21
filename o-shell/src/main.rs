@@ -2,7 +2,7 @@
 use std::collections::{BTreeSet, HashMap};
 use std::env;
 use std::fs::{self, create_dir_all, remove_dir_all, File, OpenOptions};
-use std::io::{self, BufReader, Read, Write};
+use std::io::{self, BufRead, BufReader, Read, Write};
 use std::os::unix::fs::{FileTypeExt, MetadataExt};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -14,7 +14,6 @@ use std::time::{Duration, SystemTime};
 //other crate
 use colored::*;
 use hostname::get;
-//nix crate
 use nix::sys::signal::{self, SigHandler, Signal};
 use nix::unistd::Pid;
 
@@ -27,6 +26,151 @@ use rustyline::validate::Validator;
 use rustyline::Editor;
 use rustyline_derive::Helper;
 
+struct ShellContext {
+    variables: HashMap<String, String>,
+}
+
+impl ShellContext {
+    fn new() -> Self {
+        ShellContext {
+            variables: HashMap::new(),
+        }
+    }
+
+    fn set_variable(&mut self, name: String, value: String) {
+        self.variables.insert(name, value);
+    }
+
+    fn run_script(&self, script_path: &str) -> io::Result<()> {
+        let file = File::open(script_path)?;
+        let mut reader = BufReader::new(file);
+        let mut first_line = String::new();
+        reader.read_line(&mut first_line)?;
+
+        // Detect interpreter from shebang or file extension
+        let interpreter = if first_line.starts_with("#!") {
+            first_line[2..].trim().to_string()
+        } else {
+            // Use file extension to determine shell if no shebang is present
+            match Path::new(script_path).extension().and_then(|s| s.to_str()) {
+                Some("sh") => "/bin/sh".to_string(),
+                Some("bash") => "/bin/bash".to_string(),
+                Some("dash") => "/bin/dash".to_string(),
+                Some("ash") => "/bin/ash".to_string(),
+                _ => "/bin/sh".to_string(), // Default to sh if unknown
+            }
+        };
+
+        // Run the script with the detected interpreter
+        let output = Command::new(&interpreter).arg(script_path).output()?;
+
+        io::stdout().write_all(&output.stdout)?;
+        io::stderr().write_all(&output.stderr)?;
+
+        Ok(())
+    }
+
+    fn execute_line(&mut self, line: &str) -> io::Result<()> {
+        if line.trim().is_empty() {
+            return Ok(());
+        }
+        if line.contains('=') && !line.contains(' ') {
+            // Variable assignment
+            let parts: Vec<&str> = line.splitn(2, '=').collect();
+            if parts.len() == 2 {
+                let name = parts[0].trim();
+                let value = parts[1].trim().trim_matches('"');
+                self.set_variable(name.to_string(), value.to_string());
+                return Ok(());
+            }
+        }
+
+        if line.starts_with("for ") {
+            // Improved for loop implementation
+            let loop_parts: Vec<&str> = line.splitn(2, "do").collect();
+            if loop_parts.len() == 2 {
+                let condition = loop_parts[0]
+                    .trim()
+                    .trim_start_matches("for ")
+                    .trim_end_matches(';');
+                let body = loop_parts[1].trim().trim_end_matches("done");
+
+                if condition.starts_with("((") && condition.ends_with("))") {
+                    let c_style_loop = condition.trim_start_matches("((").trim_end_matches("))");
+                    let loop_parts: Vec<&str> = c_style_loop.split(';').collect();
+                    if loop_parts.len() == 3 {
+                        let init = loop_parts[0].trim();
+                        let cond = loop_parts[1].trim();
+                        //let incr = loop_parts[2].trim();
+
+                        // Parse and execute the C-style for loop
+                        let init_parts: Vec<&str> = init.split('=').collect();
+                        if init_parts.len() != 2 {
+                            return Err(io::Error::new(
+                                io::ErrorKind::InvalidInput,
+                                "Invalid for loop initialization",
+                            ));
+                        }
+                        let var_name = init_parts[0].trim();
+                        let mut i = init_parts[1]
+                            .trim()
+                            .parse::<i32>()
+                            .map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))?;
+
+                        while self.eval_condition(cond, i) {
+                            self.set_variable(var_name.to_string(), i.to_string());
+                            self.execute_line(body)?;
+                            i += 1; // Simple increment, adjust as needed
+                        }
+                        return Ok(());
+                    }
+                }
+            }
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "Invalid for loop syntax",
+            ));
+        }
+
+        // Command execution with variable substitution
+        let expanded_line = self.expand_variables(line);
+        let output = Command::new("sh").arg("-c").arg(&expanded_line).output()?;
+
+        io::stdout().write_all(&output.stdout)?;
+        io::stderr().write_all(&output.stderr)?;
+
+        Ok(())
+    }
+
+    fn expand_variables(&self, line: &str) -> String {
+        let mut result = line.to_string();
+        for (name, value) in &self.variables {
+            result = result.replace(&format!("${}", name), value);
+        }
+        result
+    }
+
+    fn eval_condition(&self, cond: &str, i: i32) -> bool {
+        let parts: Vec<&str> = cond.split_whitespace().collect();
+        if parts.len() == 3 {
+            let left = parts[0].parse::<i32>().unwrap_or(i);
+            let op = parts[1];
+            let right = parts[2].parse::<i32>().unwrap_or(0);
+            match op {
+                "<" => left < right,
+                ">" => left > right,
+                "<=" => left <= right,
+                ">=" => left >= right,
+                "==" => left == right,
+                "!=" => left != right,
+                _ => false,
+            }
+        } else {
+            false
+        }
+    }
+}
+
 fn main() -> rustyline::Result<()> {
     // Set up signal handler for SIGTSTP (Ctrl+Z)
     unsafe {
@@ -35,6 +179,7 @@ fn main() -> rustyline::Result<()> {
 
     clear_screen();
 
+    let mut shell_context = ShellContext::new();
     let job_control = JobControl::new();
     job_control.start_monitoring();
 
@@ -104,35 +249,27 @@ fn main() -> rustyline::Result<()> {
                     }
                     "kill" => {
                         if let Some(arg) = args.get(0) {
-                            // Vérifier si l'argument commence par '%', indiquant un job_id
-                            if arg.starts_with('%') {
-                                let job_id = arg[1..].parse::<usize>();
-                                match job_id {
-                                    Ok(id) => {
-                                        // Appeler kill_job avec le job_id
-                                        if let Err(e) = job_control.kill_job(Some(id), None) {
-                                            eprintln!("kill: {}", e);
-                                        }
-                                    }
-                                    Err(_) => eprintln!("kill: invalid job id"),
+                            let job_id = if arg.starts_with('%') {
+                                arg[1..].parse().ok()
+                            } else {
+                                // For simplicity, we're treating non-% args as job IDs, not PIDs
+                                arg.parse().ok()
+                            };
+                            if let Some(id) = job_id {
+                                if let Err(e) = job_control.kill_job(id) {
+                                    eprintln!("kill: {}", e);
                                 }
                             } else {
-                                // Si l'argument n'a pas '%', traiter comme un pid
-                                let pid = arg.parse::<i32>();
-                                match pid {
-                                    Ok(pid_value) => {
-                                        // Appeler kill_job avec le pid
-                                        if let Err(e) = job_control
-                                            .kill_job(None, Some(Pid::from_raw(pid_value)))
-                                        {
-                                            eprintln!("kill: {}", e);
-                                        }
-                                    }
-                                    Err(_) => eprintln!("kill: invalid pid"),
-                                }
+                                eprintln!("kill: invalid job specification");
                             }
                         } else {
-                            eprintln!("kill: usage: kill %job_id or kill pid");
+                            eprintln!("kill: usage: kill %job_id or kill job_id");
+                        }
+                    }
+                    // Check if input is a script file path and call run_script
+                    _ if Path::new(command).exists() => {
+                        if let Err(e) = shell_context.run_script(command) {
+                            eprintln!("Error running script: {}", e);
                         }
                     }
                     _ => {
@@ -140,51 +277,74 @@ fn main() -> rustyline::Result<()> {
                             continue;
                         }
 
-                        let mut cmd = Command::new(command);
-                        cmd.args(args);
-
-                        if is_background {
-                            cmd.stdout(Stdio::null());
-                            cmd.stderr(Stdio::null());
-                            match cmd.spawn() {
-                                Ok(child) => {
-                                    let job_id = job_control.add_job(&input, child);
-                                    if command == "python" {
-                                        if let Some(job) =
-                                            job_control.jobs.lock().unwrap().get(&job_id)
-                                        {
-                                            if let Err(e) = signal::kill(job.pid, Signal::SIGSTOP) {
-                                                eprintln!("Failed to stop Python process: {}", e);
-                                            }
-                                            println!("[{}]+ Stopped        {}", job_id, input);
-                                        }
-                                    } else {
-                                        println!("[{}]+ running        {}", job_id, input);
-                                    }
-                                }
-                                Err(e) => eprintln!("Failed to execute command: {}", e),
+                        // Check if it's a variable assignment
+                        if input.contains('=') && !input.contains(' ') {
+                            let parts: Vec<&str> = input.splitn(2, '=').collect();
+                            if parts.len() == 2 {
+                                let name = parts[0].trim();
+                                let value = parts[1].trim().trim_matches('"');
+                                shell_context.set_variable(name.to_string(), value.to_string());
+                                continue;
                             }
-                        } else {
-                            match command {
-                                "echo" => echo_command(&args),
-                                "cd" => cd_command(&args),
-                                "pwd" => pwd_command(),
-                                "ls" => {
-                                    if let Err(e) = ls_command(&args) {
-                                        eprintln!("ls error: {}", e);
+                        }
+
+                        // Execute the command with ShellContext
+                        if let Err(e) = shell_context.execute_line(input) {
+                            eprintln!("Error executing command: {}", e);
+                        }
+
+                        if !shell_context.variables.contains_key(command) {
+                            let mut cmd = Command::new(command);
+                            cmd.args(args);
+
+                            if is_background {
+                                cmd.stdout(Stdio::null());
+                                cmd.stderr(Stdio::null());
+                                match cmd.spawn() {
+                                    Ok(child) => {
+                                        let job_id = job_control.add_job(&input, child);
+                                        if command == "python" {
+                                            if let Some(job) =
+                                                job_control.jobs.lock().unwrap().get(&job_id)
+                                            {
+                                                if let Err(e) =
+                                                    signal::kill(job.pid, Signal::SIGSTOP)
+                                                {
+                                                    eprintln!(
+                                                        "Failed to stop Python process: {}",
+                                                        e
+                                                    );
+                                                }
+                                                println!("[{}]+ Stopped        {}", job_id, input);
+                                            }
+                                        } else {
+                                            println!("[{}]+ running        {}", job_id, input);
+                                        }
                                     }
+                                    Err(e) => eprintln!("Failed to execute command: {}", e),
                                 }
-                                "mkdir" => mkdir_command(&args),
-                                "rm" => rm_command(&args),
-                                "cat" => cat_command(&args),
-                                "cp" => cp_command(&args),
-                                "mv" => mv_command(&args),
-                                "touch" => touch_command(&args),
-                                "sleep" => sleep_command(&args),
-                                "clear" => clear_screen(),
-                                _ => {
-                                    if let Err(e) = cmd.status() {
-                                        eprintln!("Failed to execute command: {}", e);
+                            } else {
+                                match command {
+                                    "echo" => echo_command(&args),
+                                    "cd" => cd_command(&args),
+                                    "pwd" => pwd_command(),
+                                    "ls" => {
+                                        if let Err(e) = ls_command(&args) {
+                                            eprintln!("ls error: {}", e);
+                                        }
+                                    }
+                                    "mkdir" => mkdir_command(&args),
+                                    "rm" => rm_command(&args),
+                                    "cat" => cat_command(&args),
+                                    "cp" => cp_command(&args),
+                                    "mv" => mv_command(&args),
+                                    "touch" => touch_command(&args),
+                                    "sleep" => sleep_command(&args),
+                                    "clear" => clear_screen(),
+                                    _ => {
+                                        if let Err(_) = cmd.status() {
+                                            eprintln!("");
+                                        }
                                     }
                                 }
                             }
@@ -1034,30 +1194,17 @@ impl JobControl {
         });
     }
 
-    // killing_job function with job_id or pid
-    fn kill_job(&self, identifier: Option<usize>, pid: Option<Pid>) -> Result<(), String> {
+    //killing_job
+    fn kill_job(&self, job_id: usize) -> Result<(), String> {
         let mut jobs = self.jobs.lock().unwrap();
-
-        // Find job by job_id or pid and get mutable reference
-        let job = if let Some(job_id) = identifier {
-            jobs.get_mut(&job_id) // Get mutable reference to the job
-        } else if let Some(pid_value) = pid {
-            jobs.values_mut().find(|job| job.pid == pid_value) // Get mutable reference to the job
-        } else {
-            return Err("No job_id or pid provided".to_string());
-        };
-
-        if let Some(job) = job {
-            // Kill the process
+        if let Some(job) = jobs.get_mut(&job_id) {
             job.process.kill().map_err(|e| e.to_string())?;
-
-            // Mark job as terminated and remove it
-            let job_id = job.id;
-            println!("[{}] Terminated {}", job_id, job.command);
+            job.status = JobStatus::Terminated;
+            println!("[{}] Terminated      {}", job_id, job.command);
             jobs.remove(&job_id);
             Ok(())
         } else {
-            Err("No matching job found".to_string())
+            Err(format!("No job with id {}", job_id))
         }
     }
 

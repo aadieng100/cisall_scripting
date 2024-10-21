@@ -1,52 +1,4 @@
 #V2
-fg 1
-bg 1
-jobs
-clear
-[200~ls -lRr / 2>1 >/dev/null &
-[200~ls -lrR / 2>1 >/dev/null &
-[200~ls -lrR / 2>1 >/dev/null 
-[200~ls -lrR / 2>1 >/dev/null
-[200~ls -lrR
-[200~ls -
-[200~ls 
-echo
-ls
-[200~ls -lrR
-[200~ls -l
-ls -l
-ls -lrR
-ls -lRr / 2>1 >/dev/null &
-jobs
-ls -lRr / 2>1 >/dev/null &
-jobs -l
-jobs -p
-sleep 10 &
-jobs -p
-sleep 10 &
-python &
-jobs -p
-python &
-jobs 
-kill %1
-python &
-jobs 
-python &
-jobs 
-jobs -s
-ls -lRr / 2>1 >/dev/null &
-jobs -l
-ls -lRr / 2>1 >/dev/null &
-jobs -p
-ls -lRr / 2>1 >/dev/null &
-sleep 10 &
-python &
-jobs -r
-jobs 
-sleep 100 &
-jobs -r
-jobs -s
-kill %7
 jobs 
 kill %6
 clear
@@ -72,30 +24,78 @@ sleep 100 &
 fg 
 sleep 100 &
 fg 
-ls -lRr / 2>1 >/dev/null &
-jobs -l
-jobs -p
+bash create_dir.sh
+ls
+bash create_dir.sh
+NAME="Alex"
 sleep 100 &
-python &
-jobs -r
-jobs -s
-sleep 1000 &
-jobs -p
-jobs -l
-kill 34064
-sleep 100 &
-kill 1
-ls -lRr / 2>1 >/dev/null &
-sleep 100 &
-fg
-bg
-jobs 
-ls -lRr / 2>1 >/dev/null &
-jobs -p
-kill 10409
-sleep 100 &
-fg
-jobs -p
-kill 10469
-jobs -p
-jobs 
+kill %1
+for ((i = 0 ; i < 100 ; i++)); do\n  echo $i\ndone\n
+...for ((i = 0 ; i < 100 ; i++)); do\n...  echo $i\n...done\n
+scripy
+script
+for ((i = 0 ; i < 5 ; i++)); do echo $i; done
+for ((i = 0 ; i < 100 ; i++)); do\n  echo $i\ndone\n
+for ((i = 0 ; i < 100 ; i++)); do\necho $i\ndone\n
+for ((i = 0 ; i < 5 ; i++)); do echo $i; done
+clear
+for ((i = 0 ; i < 5 ; i++)); do echo $i; done
+clear
+for ((i = 0 ; i < 5 ; i++)); do echo $i; done
+for ((i = 0 ; i < 8 ; i++)); do echo $i; done
+for ((i = 0 ; i < 5 ; i++)); do echo $i; done
+for ((i = 1 ; i < 5 ; i++)); do echo $i; done
+for ((i = 0 ; i < 5 ; i++)); do echo $i; done
+NAME="Alex"\necho "Hello $NAME"
+NAME="Alex" echo "Hello $NAME"
+echo "I'm in $(pwd)"
+NAME="Alex" echo "Hello $NAME"
+for ((i = 0 ; i < 5 ; i++)); do echo $i; done
+NAME="Alex" echo "Hello $NAME"
+NAME="Alex"
+NAME="Alex" echo "Hello $NAME"
+./create_dir.sh
+bash create_dir.sh
+echo "I'm in $(pwd)"
+NAME="Alex" echo "Hello $NAME"
+NAME="Alex" echo"Hello $NAME"
+NAME="" echo "Hello $NAME"
+echo "Hello $NAME"
+NAME="Alex" echo"Hello $NAME"
+NAME="Alex" echo "Hello $NAME"
+echo "I'm in $(pwd)"
+NAME="Alex" echo "Hello $NAME"
+echo "I'm in $(pwd)"
+NAME="Alex" echo "Hello $NAME"
+for ((i = 0 ; i < 5 ; i++)); do echo $i; done
+for ((i = 0 ; i < 100 ; i++)); do\n  echo $i\ndone\n
+for ((i = 0 ; i < 100 ; i++)); do\necho $i\ndone\n
+echo "I'm in $(pwd)"
+NAME="Alex" echo "Hello $NAME"
+echo "I'm in $(pwd)"
+NAME="Alex" echo "Hello $NAME"
+echo "I'm in $(pwd)"
+sh create_dir.sh
+NAME="Alex"
+echo "Hello $NAME!"
+for ((i = 0 ; i < 100 ; i++)); do\necho $i\ndone\n
+for ((i = 0 ; i < 100 ; i++)); do echo $i; done\n
+for ((i = 0 ; i < 5 ; i++)); do echo $i; done
+sh create_dir.sh
+sh create-dir.sh
+for ((i = 0 ; i < 5 ; i++)); do echo $i; done
+echo "I'm in $(pwd)"
+clear
+for ((i = 0 ; i < 5 ; i++)); do echo $i; done
+sh create-dir.sh
+for ((i = 0 ; i < 5 ; i++)); do echo $i; done
+sh create-dir.sh
+for ((i = 0 ; i < 5 ; i++)); do echo $i; done
+sh create-dir.sh
+mkdir
+mkdir 
+mkdir                              
+mkdir                               "" 
+mkdir "" 
+sh create-dir.sh
+for ((i = 0 ; i < 5 ; i++)); do echo $i; done
